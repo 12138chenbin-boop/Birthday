@@ -92,7 +92,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 }
 .fallback[hidden] { display: none; }
 
-#playHint {
+#playHint, #buffering {
   position: fixed;
   left: 0;
   right: 0;
@@ -105,7 +105,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   color: #ffe9ae;
   text-shadow: 0 1px 12px #000;
 }
-#playHint[hidden] { display: none; }
+#playHint[hidden], #buffering[hidden] { display: none; }
 
 /* ── 结尾落款 ──────────────────────────────────── */
 #finale {
@@ -309,17 +309,18 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 </head>
 <body>
 
-<video id="scene" src="scene.mp4" poster="start.jpg" preload="auto"
+<video id="scene" src="scene.mp4" poster="start.jpg" preload="metadata"
        playsinline webkit-playsinline x5-playsinline disablepictureinpicture></video>
 
 <div id="curtain">
   <h1>林贞慧</h1>
   <p>有人给你留了一份圣诞礼物</p>
-  <button class="gold" id="openBtn" disabled>正在准备画面…</button>
+  <button class="gold" id="openBtn">拆开礼物</button>
   <a class="fallback" id="fallback" href="scene.mp4" hidden>画面打不开，点这里直接看视频</a>
 </div>
 
 <p id="playHint" hidden>点一下画面开始播放</p>
+<p id="buffering" hidden>画面加载中…</p>
 
 <div id="finale">
   <div class="signature">
@@ -379,6 +380,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   var openBtn = document.getElementById("openBtn");
   var fallback = document.getElementById("fallback");
   var playHint = document.getElementById("playHint");
+  var buffering = document.getElementById("buffering");
   var finale = document.getElementById("finale");
   var starBtn = document.getElementById("starBtn");
   var tools = document.getElementById("tools");
@@ -413,37 +415,30 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   window.addEventListener("orientationchange", placeStar);
   placeStar();
 
-  // 视频没缓冲够就先别让人点，点了没反应最难看
-  function readyToPlay() {
-    openBtn.disabled = false;
-    openBtn.textContent = "拆开礼物";
-  }
-
-  if (video.readyState >= 3) {
-    readyToPlay();
-  } else {
-    video.addEventListener("canplay", readyToPlay, { once: true });
-  }
-
-  video.addEventListener("error", function () {
-    openBtn.disabled = true;
-    openBtn.textContent = "画面没加载出来";
-    fallback.hidden = false;
-  });
-
-  // 抖音、微信这类内置浏览器经常不肯带声音自动播，
-  // 被拦下不算失败，提示点一下画面就行，那次点击会被当成许可
+  // 手机上（尤其 iOS 和微信内核）没点之前浏览器压根不去读视频，
+  // canplay 可能一辈子不触发，所以按钮从一开始就能点，点了那一刻才开始加载
   function playScene() {
+    buffering.hidden = false;
+    playHint.hidden = true;
     var p = video.play();
-    if (p && p.catch) {
-      p.catch(function () {
+    if (p && p.then) {
+      p.then(function () {
+        buffering.hidden = true;
+      }).catch(function () {
+        // 被浏览器拦了：提示点一下画面，那一次点击会被当成许可
+        buffering.hidden = true;
         playHint.hidden = false;
       });
     }
   }
 
   video.addEventListener("playing", function () {
+    buffering.hidden = true;
     playHint.hidden = true;
+  });
+
+  video.addEventListener("waiting", function () {
+    if (!video.paused) buffering.hidden = false;
   });
 
   video.addEventListener("click", function () {
@@ -455,6 +450,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
     tools.classList.add("show");
     video.currentTime = 0;
     playScene();
+  });
+
+  // 真的读不出来（网络断、文件被删）才亮出直链
+  video.addEventListener("error", function () {
+    buffering.hidden = true;
+    fallback.hidden = false;
   });
 
   // 片子放完才落下款，免得字挡住圣诞树
