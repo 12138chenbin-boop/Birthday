@@ -370,10 +370,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   var FORMSPREE = "https://formspree.io/f/xaeevowa";   // 邮件会发到 12138chenbin@gmail.com
 
   // 星星在原视频里的相对位置（1400x730 的最后一帧量的，换视频要重新量）
-  var STAR_X = 0.505;
-  var STAR_Y = 0.096;
-  var VIDEO_W = 1400;
-  var VIDEO_H = 730;
+  // 手机竖屏用另一条成片：同一段画面居中，上下用同画面的模糊填充
+  var WIDE = { w: 1400, h: 730,  starX: 0.505, starY: 0.096, src: "scene.mp4",      poster: "start.jpg" };
+  var TALL = { w: 1080, h: 2400, starX: 0.5056, starY: 0.4058, src: "scene-tall.mp4", poster: "start-tall.jpg" };
+
+  var shot = window.innerHeight > window.innerWidth ? TALL : WIDE;
+  var STAR_X = shot.starX;
+  var STAR_Y = shot.starY;
+  var VIDEO_W = shot.w;
+  var VIDEO_H = shot.h;
 
   var video = document.getElementById("scene");
   var curtain = document.getElementById("curtain");
@@ -382,6 +387,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   var playHint = document.getElementById("playHint");
   var buffering = document.getElementById("buffering");
   var stallWatch = null;
+
+  // 竖屏就换成竖屏成片，省得把横画面裁成一条缝
+  video.src = shot.src;
+  video.poster = shot.poster;
+  video.style.backgroundImage = 'url("' + shot.poster + '")';
+  fallback.href = shot.src;
   var finale = document.getElementById("finale");
   var starBtn = document.getElementById("starBtn");
   var tools = document.getElementById("tools");
