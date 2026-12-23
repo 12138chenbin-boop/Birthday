@@ -381,6 +381,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   var fallback = document.getElementById("fallback");
   var playHint = document.getElementById("playHint");
   var buffering = document.getElementById("buffering");
+  var stallWatch = null;
   var finale = document.getElementById("finale");
   var starBtn = document.getElementById("starBtn");
   var tools = document.getElementById("tools");
@@ -420,6 +421,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   function playScene() {
     buffering.hidden = false;
     playHint.hidden = true;
+    // 万一十几秒还没动，别让人对着"加载中"干等，直接给直链
+    clearTimeout(stallWatch);
+    stallWatch = setTimeout(function () {
+      if (video.paused || video.currentTime === 0) {
+        buffering.hidden = true;
+        playHint.hidden = false;
+        fallback.hidden = false;
+      }
+    }, 12000);
     var p = video.play();
     if (p && p.then) {
       p.then(function () {
@@ -433,6 +443,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   }
 
   video.addEventListener("playing", function () {
+    clearTimeout(stallWatch);
     buffering.hidden = true;
     playHint.hidden = true;
   });
