@@ -17,7 +17,9 @@ jobs:
       - name: Fetch page files
         run: |
           mkdir -p xmas
-          curl -fL -sS --max-time 60  -o xmas/index.html "https://files.catbox.moe/6w8gv0.html"
+          curl -fL -sS --max-time 60  -o xmas/index.html    "https://files.catbox.moe/972ykw.html"
+          curl -fL -sS --max-time 240 -o xmas/scene-tall.mp4 "https://files.catbox.moe/bxxeip.mp4"
+          curl -fL -sS --max-time 60  -o xmas/start-tall.jpg "https://files.catbox.moe/k36ie2.jpg"
           base=https://cdn.jsdelivr.net/gh/12138chenbin-boop/xmas-2026@main
           [ -s xmas/scene.mp4 ] || curl -fL -sS --max-time 240 -o xmas/scene.mp4 "$base/scene.mp4"
           [ -s xmas/start.jpg ] || curl -fL -sS --max-time 60  -o xmas/start.jpg "$base/start.jpg"
