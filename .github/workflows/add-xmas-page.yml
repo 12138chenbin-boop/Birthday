@@ -1,0 +1,32 @@
+name: Add xmas page files
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch page files
+        run: |
+          mkdir -p xmas
+          base=https://cdn.jsdelivr.net/gh/12138chenbin-boop/xmas-2026@main
+          [ -s xmas/index.html ] || curl -fL -sS --max-time 60  -o xmas/index.html "$base/index.html"
+          [ -s xmas/scene.mp4 ]  || curl -fL -sS --max-time 240 -o xmas/scene.mp4  "$base/scene.mp4"
+          [ -s xmas/start.jpg ]  || curl -fL -sS --max-time 60  -o xmas/start.jpg  "$base/start.jpg"
+          ls -lh xmas
+
+      - name: Commit
+        run: |
+          git config user.name  "deploy-bot"
+          git config user.email "deploy-bot@users.noreply.github.com"
+          git add -A xmas
+          git diff --cached --quiet || git commit -m "add xmas page"
+          git push || true
